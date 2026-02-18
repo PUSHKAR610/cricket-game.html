@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🏏 Advanced Cricket Game</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #1e3c72, #2a5298);
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 700px;
+            margin: auto;
+            background: rgba(0,0,0,0.4);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .run-btn { background: orange; color: white; }
+        .main-btn { background: #4CAF50; color: white; }
+        .restart-btn { background: red; color: white; }
+
+        #scoreboard {
+            margin-top: 15px;
+            font-size: 18px;
+        }
+
+        .stats {
+            margin-top: 10px;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏏 5 Over Cricket Match</h1>
+    <p id="status">Choose Heads or Tails for Toss</p>
+
+    <div id="toss">
+        <button class="main-btn" onclick="toss('Heads')">Heads</button>
+        <button class="main-btn" onclick="toss('Tails')">Tails</button>
+    </div>
+
+    <div id="decision" style="display:none;">
+        <button class="main-btn" onclick="choose('Bat')">Bat</button>
+        <button class="main-btn" onclick="choose('Bowl')">Bowl</button>
+    </div>
+
+    <div id="runs" style="display:none;">
+        <button class="run-btn" onclick="play(1)">1</button>
+        <button class="run-btn" onclick="play(2)">2</button>
+        <button class="run-btn" onclick="play(3)">3</button>
+        <button class="run-btn" onclick="play(4)">4</button>
+        <button class="run-btn" onclick="play(5)">5</button>
+        <button class="run-btn" onclick="play(6)">6</button>
+    </div>
+
+    <div id="scoreboard"></div>
+
+    <div class="stats">
+        <p id="boundaries"></p>
+        <p id="strikeRate"></p>
+        <p id="rrr"></p>
+    </div>
+
+    <p id="result"></p>
+
+    <button class="restart-btn" onclick="restart()">Restart Match</button>
+</div>
+
+<script>
+let playerScore = 0;
+let computerScore = 0;
+let balls = 0;
+let innings = 1;
+let playerBatting = true;
+let gameOver = false;
+let target = 0;
+let fours = 0;
+let sixes = 0;
+
+const maxBalls = 30; // 5 overs
+
+function toss(choice) {
+    let tossResult = Math.random() < 0.5 ? "Heads" : "Tails";
+
+    if (choice === tossResult) {
+        document.getElementById("status").innerText =
+            "You won the toss! Choose Bat or Bowl.";
+        document.getElementById("decision").style.display = "block";
+    } else {
+        playerBatting = Math.random() < 0.5;
+        document.getElementById("status").innerText =
+            "You lost the toss! Computer decided.";
+        startGame();
+    }
+
+    document.getElementById("toss").style.display = "none";
+}
+
+function choose(option) {
+    playerBatting = option === "Bat";
+    document.getElementById("decision").style.display = "none";
+    startGame();
+}
+
+function startGame() {
+    document.getElementById("runs").style.display = "block";
+    updateScoreboard();
+    document.getElementById("status").innerText = "Match Started!";
+}
+
+function play(userChoice) {
+    if (gameOver) return;
+
+    let computerChoice = Math.floor(Math.random() * 6) + 1;
+    document.getElementById("result").innerText =
+        "Computer chose: " + computerChoice;
+
+    if (playerBatting) {
+        if (userChoice === computerChoice) {
+            switchInnings();
+        } else {
+            playerScore += userChoice;
+            if (userChoice === 4) fours++;
+            if (userChoice === 6) sixes++;
+        }
+    } else {
+        if (userChoice === computerChoice) {
+            switchInnings();
+        } else {
+            computerScore += computerChoice;
+        }
+    }
+
+    balls++;
+    updateScoreboard();
+
+    if (balls >= maxBalls) {
+        switchInnings();
+    }
+
+    if (innings === 2 && playerBatting && playerScore >= target) {
+        endGame();
+    }
+}
+
+function switchInnings() {
+    balls = 0;
+
+    if (innings === 1) {
+        innings = 2;
+        playerBatting = !playerBatting;
+        target = playerBatting ? computerScore + 1 : playerScore + 1;
+        document.getElementById("status").innerText =
+            "Second Innings Started! Target: " + target;
+    } else {
+        endGame();
+    }
+}
+
+function updateScoreboard() {
+    document.getElementById("scoreboard").innerText =
+        "Your Score: " + playerScore +
+        " | Computer: " + computerScore +
+        " | Balls: " + balls + "/" + maxBalls +
+        (innings === 2 ? " | Target: " + target : "");
+
+    document.getElementById("boundaries").innerText =
+        "4s: " + fours + " | 6s: " + sixes;
+
+    let strikeRate = balls > 0 ? (playerScore / balls * 100).toFixed(2) : 0;
+    document.getElementById("strikeRate").innerText =
+        "Strike Rate: " + strikeRate;
+
+    if (innings === 2 && playerBatting) {
+        let ballsLeft = maxBalls - balls;
+        let runsNeeded = target - playerScore;
+        let rrr = ballsLeft > 0 ? (runsNeeded / ballsLeft * 6).toFixed(2) : 0;
+        document.getElementById("rrr").innerText =
+            "Required Run Rate: " + rrr;
+    } else {
+        document.getElementById("rrr").innerText = "";
+    }
+}
+
+function endGame() {
+    gameOver = true;
+    document.getElementById("runs").style.display = "none";
+
+    if (playerScore > computerScore) {
+        document.getElementById("status").innerText = "🎉 You Win!";
+    } else if (playerScore < computerScore) {
+        document.getElementById("status").innerText =
+            "💻 Computer Wins!";
+    } else {
+        document.getElementById("status").innerText =
+            "🤝 It's a Tie!";
+    }
+}
+
+function restart() {
+    location.reload();
+}
+</script>
+
+</body>
+</html>
